@@ -1,48 +1,1011 @@
-<html>
-<head>
-    <title>Orange Pass Jumpstart Bar Exam Study Group Builder</title>
-    <link rel="stylesheet" type="text/css" href="styles.css">
-</head>
-<body>
-    <header>
-        <h1>Welcome to the Orange Pass Jumpstart Bar Exam Study Group</h1>
-    </header>
-    <main>
-        <section id="step1">
-            <h2>Step 1: Registration</h2>
-            <form id="registrationForm">
-                <label for="name">Name:</label>
-                <input type="text" id="name" name="name" required>
-                <label for="email">Email:</label>
-                <input type="email" id="email" name="email" required>
-                <button type="submit">Register</button>
-            </form>
-        </section>
-        <section id="step2">
-            <h2>Step 2: Select Study Group</h2>
-            <div id="groupOptions">
-                <button class="groupButton">Group A</button>
-                <button class="groupButton">Group B</button>
-                <button class="groupButton">Group C</button>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Orange Pass Jumpstart: Bar Exam Study Group Builder</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: linear-gradient(135deg, #fff7f0 0%, #f0f4ff 100%);
+        min-height: 100vh;
+        padding: 16px;
+      }
+      input,
+      textarea {
+        font-family: inherit;
+      }
+      @media print {
+        .no-print {
+          display: none !important;
+        }
+        body {
+          background: white;
+          padding: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="text/babel">
+      const { useState } = React;
+
+      const SU_ORANGE = "#D44500";
+      const SU_BLUE = "#003087";
+      const SU_ORANGE_LIGHT = "#fff0e6";
+      const SU_ORANGE_BORDER = "#f4b48a";
+      const SU_BLUE_LIGHT = "#e8edf7";
+      const SU_BLUE_BORDER = "#a0b4d6";
+
+      const BAR_SUBJECTS = [
+        "Contracts",
+        "Torts",
+        "Constitutional Law",
+        "Criminal Law & Procedure",
+        "Evidence",
+        "Real Property",
+        "Civil Procedure",
+        "Business Associations",
+        "Secured Transactions / UCC",
+        "Family Law",
+        "Wills & Trusts",
+      ];
+
+      const STEPS = [
+        "Your Profile",
+        "Study Preferences",
+        "Group Goals",
+        "Profile Card",
+      ];
+
+      const INITIAL = {
+        name: "",
+        email: "",
+        availability: {
+          Mon: false,
+          Tue: false,
+          Wed: false,
+          Thu: false,
+          Fri: false,
+          Sat: false,
+          Sun: false,
+        },
+        timeOfDay: [],
+        format: [],
+        strengths: [],
+        weaknesses: [],
+        studyStyle: "",
+        groupSize: "",
+        meetingFreq: "",
+        sessionLength: "",
+        focusStyle: "",
+        goals: "",
+        boundaries: "",
+        oneWord: "",
+      };
+
+      function generateProfileSummary(f, availDays) {
+        const name = f.name || "I";
+        const days = availDays.length ? availDays.join(", ") : "flexible days";
+        const times = f.timeOfDay.length
+          ? f.timeOfDay.join(" or ").toLowerCase()
+          : "flexible times";
+        const fmt = f.format.length
+          ? f.format.join(" or ").toLowerCase()
+          : "flexible formats";
+        const strong = f.strengths.length
+          ? f.strengths.slice(0, 3).join(", ")
+          : null;
+        const weak = f.weaknesses.length
+          ? f.weaknesses.slice(0, 3).join(", ")
+          : null;
+        const styleMap = {
+          "I need to talk things out":
+            "I learn best by talking through concepts out loud",
+          "I prefer quiet parallel studying":
+            "I do well with quiet parallel study sessions where we work independently but stay accountable",
+          "I like drilling practice problems together":
+            "I get the most out of working through practice problems together",
+          "I like teaching and being taught":
+            "I love both teaching concepts and being taught — Socratic-style sessions are my favorite",
+          "Mix of everything":
+            "I'm flexible and enjoy mixing discussion, practice problems, and collaborative review",
+        };
+        const styleText = f.studyStyle
+          ? styleMap[f.studyStyle] || f.studyStyle
+          : "adaptable in how I study";
+        const vibeText = f.oneWord
+          ? ` My ideal group vibe is one word: ${f.oneWord}.`
+          : "";
+        let summary = `Hi, I'm ${name}! I'm looking for a bar exam study group and generally available ${days}, ${times}. I'm open to ${fmt}.`;
+        if (strong) summary += ` My stronger subjects include ${strong}`;
+        if (strong && weak)
+          summary += `, and I'm prioritizing extra work on ${weak}.`;
+        else if (weak) summary += ` I'm prioritizing extra work on ${weak}.`;
+        else summary += ".";
+        summary += ` ${styleText}.`;
+        if (f.goals)
+          summary += ` What I'm hoping to get from a group: ${f.goals}`;
+        summary += vibeText;
+        return summary;
+      }
+
+      function generateAgreement(f, availDays) {
+        const freq = f.meetingFreq || "[frequency TBD]";
+        const length = f.sessionLength || "[length TBD]";
+        const size = f.groupSize || "[size TBD]";
+        const fmt = f.format.length ? f.format[0] : "[format TBD]";
+        const structureMap = {
+          "Highly structured agenda":
+            "Each session will follow a prepared agenda shared 24 hours in advance. We'll assign a rotating facilitator to keep us on track.",
+          "Semi-structured with flexibility":
+            "Each session will start with a 5-minute check-in and a shared list of topics to cover, with flexibility to go deeper where needed.",
+          "Loose — go where we need to go":
+            "Sessions will start with a quick round of 'what do I most need help with this week?' and we'll go from there.",
+        };
+        const structureText =
+          structureMap[f.focusStyle] ||
+          structureMap["Semi-structured with flexibility"];
+        const boundaryNote = f.boundaries
+          ? `\n\nMember-specific needs to honor: ${f.boundaries}`
+          : "";
+        return `BAR EXAM STUDY GROUP AGREEMENT
+(Draft — customize together before finalizing)
+
+GROUP LOGISTICS
+• Members: [list names here]
+• Preferred size: ${size}
+• Meeting format: ${fmt}
+• Meeting frequency: ${freq}
+• Session length: ${length}
+• Meeting day/time: [to be decided together]
+• Platform (if virtual): [Zoom / Google Meet / other]
+
+SESSION STRUCTURE
+${structureText}
+
+Sessions will end with a 5-minute accountability wrap-up: What did we cover? What does each person commit to completing before next time?
+
+COMMUNICATION NORMS
+• Primary communication channel: [group chat / email / other]
+• If you can't make a session, give at least [24/48] hours notice
+• Come prepared — complete any assigned problems or readings before each meeting
+• What's said in the group stays in the group — no comparisons or competition outside sessions${boundaryNote}
+
+ACCOUNTABILITY CHECK-INS
+Between sessions, each member will send a brief weekly update to the group covering: (1) what I completed, (2) where I'm stuck, and (3) my goal for next session.
+
+IF THE GROUP ISN'T WORKING
+Any member can raise a concern at any time — we commit to addressing it directly rather than dropping off. If the arrangement isn't working after an honest conversation, members may exit gracefully with [one week's] notice. No hard feelings.
+
+We agree to show up for each other, be honest about where we are, and remember that we're all working toward the same goal.
+
+Signatures: _________________________ Date: _________`;
+      }
+
+      function Chip({ label, selected, onClick }) {
+        return (
+          <button
+            onClick={onClick}
+            style={{
+              marginRight: 8,
+              marginBottom: 8,
+              padding: "4px 14px",
+              borderRadius: 9999,
+              fontSize: 14,
+              border: selected ? `1px solid ${SU_ORANGE}` : "1px solid #d1d5db",
+              background: selected ? SU_ORANGE : "white",
+              color: selected ? "white" : "#4b5563",
+              cursor: "pointer",
+              transition: "all 0.15s",
+            }}
+          >
+            {label}
+          </button>
+        );
+      }
+
+      function Section({ title, children }) {
+        return (
+          <div style={{ marginBottom: 20 }}>
+            <h3
+              style={{
+                fontWeight: 600,
+                color: SU_BLUE,
+                marginBottom: 8,
+                fontSize: 12,
+                textTransform: "uppercase",
+                letterSpacing: "0.05em",
+              }}
+            >
+              {title}
+            </h3>
+            {children}
+          </div>
+        );
+      }
+
+      function FInput({ label, value, onChange, placeholder, type = "text" }) {
+        return (
+          <div style={{ marginBottom: 16 }}>
+            {label && (
+              <label
+                style={{
+                  display: "block",
+                  fontSize: 14,
+                  fontWeight: 500,
+                  color: "#374151",
+                  marginBottom: 4,
+                }}
+              >
+                {label}
+              </label>
+            )}
+            <input
+              type={type}
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+              placeholder={placeholder}
+              style={{
+                width: "100%",
+                border: "1px solid #d1d5db",
+                borderRadius: 8,
+                padding: "8px 12px",
+                fontSize: 14,
+                outline: "none",
+              }}
+            />
+          </div>
+        );
+      }
+
+      function FTextarea({ label, value, onChange, placeholder }) {
+        return (
+          <div style={{ marginBottom: 16 }}>
+            {label && (
+              <label
+                style={{
+                  display: "block",
+                  fontSize: 14,
+                  fontWeight: 500,
+                  color: "#374151",
+                  marginBottom: 4,
+                }}
+              >
+                {label}
+              </label>
+            )}
+            <textarea
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+              placeholder={placeholder}
+              rows={3}
+              style={{
+                width: "100%",
+                border: "1px solid #d1d5db",
+                borderRadius: 8,
+                padding: "8px 12px",
+                fontSize: 14,
+                outline: "none",
+                resize: "none",
+              }}
+            />
+          </div>
+        );
+      }
+
+      function RadioGroup({ options, value, onChange }) {
+        return (
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 8,
+              marginBottom: 16,
+            }}
+          >
+            {options.map((o) => (
+              <button
+                key={o}
+                onClick={() => onChange(o)}
+                style={{
+                  padding: "4px 14px",
+                  borderRadius: 9999,
+                  fontSize: 14,
+                  border:
+                    value === o
+                      ? `1px solid ${SU_ORANGE}`
+                      : "1px solid #d1d5db",
+                  background: value === o ? SU_ORANGE : "white",
+                  color: value === o ? "white" : "#4b5563",
+                  cursor: "pointer",
+                }}
+              >
+                {o}
+              </button>
+            ))}
+          </div>
+        );
+      }
+
+      function App() {
+        const [step, setStep] = useState(0);
+        const [form, setForm] = useState(INITIAL);
+        const [copied, setCopied] = useState("");
+
+        const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+        const toggleArr = (k, v) =>
+          setForm((f) => ({
+            ...f,
+            [k]: f[k].includes(v) ? f[k].filter((x) => x !== v) : [...f[k], v],
+          }));
+        const toggleDay = (d) =>
+          setForm((f) => ({
+            ...f,
+            availability: { ...f.availability, [d]: !f.availability[d] },
+          }));
+        const availDays = Object.entries(form.availability)
+          .filter(([, v]) => v)
+          .map(([k]) => k);
+
+        const summary =
+          step === 3 ? generateProfileSummary(form, availDays) : "";
+        const agreement = step === 3 ? generateAgreement(form, availDays) : "";
+
+        const headers = [
+          "Name",
+          "Email",
+          "Available Days",
+          "Time of Day",
+          "Format",
+          "Group Size",
+          "Frequency",
+          "Session Length",
+          "Study Style",
+          "Strengths",
+          "Focus Areas",
+          "Goals",
+          "Boundaries",
+          "Vibe",
+          "Profile Summary",
+        ];
+        const values = [
+          form.name,
+          form.email || "",
+          availDays.join(", ") || "—",
+          form.timeOfDay.join(", ") || "—",
+          form.format.join(", ") || "—",
+          form.groupSize || "—",
+          form.meetingFreq || "—",
+          form.sessionLength || "—",
+          form.studyStyle || "—",
+          form.strengths.join(", ") || "—",
+          form.weaknesses.join(", ") || "—",
+          form.goals || "—",
+          form.boundaries || "—",
+          form.oneWord || "—",
+          summary,
+        ];
+        const fullProfileText = values.join("\t");
+
+        function copyText(text, key) {
+          navigator.clipboard.writeText(text).then(() => {
+            setCopied(key);
+            setTimeout(() => setCopied(""), 2000);
+          });
+        }
+
+        const canProceed = [
+          form.name.trim().length > 0,
+          !!(form.studyStyle && form.groupSize),
+          form.goals.trim().length > 0,
+          true,
+        ][step];
+
+        const cardStyle = {
+          background: "white",
+          borderRadius: 16,
+          boxShadow: "0 1px 4px rgba(0,0,0,0.08)",
+          border: "1px solid #f3f4f6",
+          padding: 24,
+          maxWidth: 672,
+          margin: "0 auto",
+        };
+
+        return (
+          <div style={{ maxWidth: 672, margin: "0 auto" }}>
+            {/* Header */}
+            <div
+              style={{
+                textAlign: "center",
+                marginBottom: 24,
+                padding: "20px 16px",
+                background: SU_BLUE,
+                borderRadius: 16,
+                boxShadow: "0 2px 8px rgba(0,48,135,0.15)",
+              }}
+            >
+              <div style={{ fontSize: 28, marginBottom: 6 }}>🍊</div>
+              <h1
+                style={{
+                  fontSize: 22,
+                  fontWeight: "bold",
+                  color: "white",
+                  lineHeight: 1.3,
+                }}
+              >
+                Orange Pass Jumpstart
+              </h1>
+              <p style={{ color: "#a8bedd", fontSize: 14, marginTop: 4 }}>
+                Bar Exam Study Group Builder
+              </p>
+              <div
+                style={{
+                  width: 40,
+                  height: 3,
+                  background: SU_ORANGE,
+                  borderRadius: 2,
+                  margin: "12px auto 0",
+                }}
+              />
             </div>
-        </section>
-        <section id="step3">
-            <h2>Step 3: Payment</h2>
-            <form id="paymentForm">
-                <label for="cardInfo">Card Information:</label>
-                <input type="text" id="cardInfo" name="cardInfo" required>
-                <button type="submit">Pay</button>
-            </form>
-        </section>
-        <section id="step4">
-            <h2>Step 4: Agreement Generation</h2>
-            <button id="generateAgreement">Generate Agreement</button>
-            <div id="agreementOutput"></div>
-        </section>
-    </main>
-    <footer>
-        <p>© 2026 Syracuse University</p>
-    </footer>
-    <script src="script.js"></script>
-</body>
+
+            {/* Progress */}
+            <div
+              style={{ display: "flex", alignItems: "center", marginBottom: 6 }}
+            >
+              {STEPS.map((s, i) => (
+                <div
+                  key={s}
+                  style={{ display: "flex", alignItems: "center", flex: 1 }}
+                >
+                  <div
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: "50%",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: 12,
+                      fontWeight: "bold",
+                      flexShrink: 0,
+                      background:
+                        i < step
+                          ? SU_ORANGE
+                          : i === step
+                          ? SU_ORANGE_LIGHT
+                          : "#e5e7eb",
+                      color:
+                        i < step ? "white" : i === step ? SU_ORANGE : "#9ca3af",
+                      border: i === step ? `2px solid ${SU_ORANGE}` : "none",
+                    }}
+                  >
+                    {i < step ? "✓" : i + 1}
+                  </div>
+                  {i < STEPS.length - 1 && (
+                    <div
+                      style={{
+                        flex: 1,
+                        height: 2,
+                        margin: "0 4px",
+                        background: i < step ? SU_ORANGE : "#e5e7eb",
+                      }}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+            <div style={{ display: "flex", marginBottom: 20 }}>
+              {STEPS.map((s) => (
+                <span
+                  key={s}
+                  style={{
+                    flex: 1,
+                    textAlign: "center",
+                    fontSize: 11,
+                    color: "#9ca3af",
+                  }}
+                >
+                  {s}
+                </span>
+              ))}
+            </div>
+
+            <div style={cardStyle}>
+              {/* STEP 0 */}
+              {step === 0 && (
+                <>
+                  <h2
+                    style={{
+                      fontSize: 18,
+                      fontWeight: "bold",
+                      color: SU_BLUE,
+                      marginBottom: 16,
+                    }}
+                  >
+                    Tell us about yourself
+                  </h2>
+                  <FInput
+                    label="Your name"
+                    value={form.name}
+                    onChange={(v) => set("name", v)}
+                    placeholder="First name or nickname is fine"
+                  />
+                  <FInput
+                    label="Email "
+                    value={form.email}
+                    onChange={(v) => set("email", v)}
+                    placeholder="you@syr.edu"
+                    type="email"
+                  />
+                  <Section title="Which days are you generally available to meet?">
+                    {Object.keys(form.availability).map((d) => (
+                      <Chip
+                        key={d}
+                        label={d}
+                        selected={form.availability[d]}
+                        onClick={() => toggleDay(d)}
+                      />
+                    ))}
+                  </Section>
+                  <Section title="Preferred time of day (select all that apply)">
+                    {[
+                      "Early morning (before 9am)",
+                      "Morning",
+                      "Afternoon",
+                      "Evening",
+                      "Late night",
+                    ].map((t) => (
+                      <Chip
+                        key={t}
+                        label={t}
+                        selected={form.timeOfDay.includes(t)}
+                        onClick={() => toggleArr("timeOfDay", t)}
+                      />
+                    ))}
+                  </Section>
+                  <Section title="Format preferences (select all that apply)">
+                    {[
+                      "In person",
+                      "Virtual (video)",
+                      "Hybrid",
+                      "Async check-ins only",
+                    ].map((t) => (
+                      <Chip
+                        key={t}
+                        label={t}
+                        selected={form.format.includes(t)}
+                        onClick={() => toggleArr("format", t)}
+                      />
+                    ))}
+                  </Section>
+                </>
+              )}
+
+              {/* STEP 1 */}
+              {step === 1 && (
+                <>
+                  <h2
+                    style={{
+                      fontSize: 18,
+                      fontWeight: "bold",
+                      color: SU_BLUE,
+                      marginBottom: 16,
+                    }}
+                  >
+                    Your subjects & study style
+                  </h2>
+                  <Section title="Subjects you feel strongest in (up to 4)">
+                    {BAR_SUBJECTS.map((s) => (
+                      <Chip
+                        key={s}
+                        label={s}
+                        selected={form.strengths.includes(s)}
+                        onClick={() => {
+                          if (
+                            form.strengths.includes(s) ||
+                            form.strengths.length < 4
+                          )
+                            toggleArr("strengths", s);
+                        }}
+                      />
+                    ))}
+                  </Section>
+                  <Section title="Subjects needing the most work (up to 4)">
+                    {BAR_SUBJECTS.map((s) => (
+                      <Chip
+                        key={s}
+                        label={s}
+                        selected={form.weaknesses.includes(s)}
+                        onClick={() => {
+                          if (
+                            form.weaknesses.includes(s) ||
+                            form.weaknesses.length < 4
+                          )
+                            toggleArr("weaknesses", s);
+                        }}
+                      />
+                    ))}
+                  </Section>
+                  <Section title="How would you describe your study style?">
+                    <RadioGroup
+                      options={[
+                        "I need to talk things out",
+                        "I prefer quiet parallel studying",
+                        "I like drilling practice problems together",
+                        "I like teaching and being taught",
+                        "Mix of everything",
+                      ]}
+                      value={form.studyStyle}
+                      onChange={(v) => set("studyStyle", v)}
+                    />
+                  </Section>
+                  <Section title="Ideal group size">
+                    <RadioGroup
+                      options={[
+                        "Just 1 partner",
+                        "3 people",
+                        "4–5 people",
+                        "Open to anything",
+                      ]}
+                      value={form.groupSize}
+                      onChange={(v) => set("groupSize", v)}
+                    />
+                  </Section>
+                  <Section title="How often would you want to meet?">
+                    <RadioGroup
+                      options={[
+                        "Daily",
+                        "3–4x/week",
+                        "1–2x/week",
+                        "Weekly + async check-ins",
+                      ]}
+                      value={form.meetingFreq}
+                      onChange={(v) => set("meetingFreq", v)}
+                    />
+                  </Section>
+                  <Section title="Typical session length">
+                    <RadioGroup
+                      options={["1 hour", "2 hours", "3 hours", "Half day"]}
+                      value={form.sessionLength}
+                      onChange={(v) => set("sessionLength", v)}
+                    />
+                  </Section>
+                  <Section title="How structured do you want sessions to be?">
+                    <RadioGroup
+                      options={[
+                        "Highly structured agenda",
+                        "Semi-structured with flexibility",
+                        "Loose — go where we need to go",
+                      ]}
+                      value={form.focusStyle}
+                      onChange={(v) => set("focusStyle", v)}
+                    />
+                  </Section>
+                </>
+              )}
+
+              {/* STEP 2 */}
+              {step === 2 && (
+                <>
+                  <h2
+                    style={{
+                      fontSize: 18,
+                      fontWeight: "bold",
+                      color: SU_BLUE,
+                      marginBottom: 16,
+                    }}
+                  >
+                    Goals & group norms
+                  </h2>
+                  <FTextarea
+                    label="What do you most want from a study group? What would make it genuinely useful to you?"
+                    value={form.goals}
+                    onChange={(v) => set("goals", v)}
+                    placeholder="e.g., I want someone to quiz me on MBE topics, share the load of making outlines, and keep me from spiraling when I'm stressed..."
+                  />
+                  <FTextarea
+                    label="Any boundaries or needs you'd want a group to know upfront?"
+                    value={form.boundaries}
+                    onChange={(v) => set("boundaries", v)}
+                    placeholder="e.g., I can't do sessions longer than 2 hours, I need us to stay on topic..."
+                  />
+                  <FInput
+                    label="One word that describes your ideal study group vibe"
+                    value={form.oneWord}
+                    onChange={(v) => set("oneWord", v)}
+                    placeholder="e.g., focused, warm, rigorous, supportive..."
+                  />
+                </>
+              )}
+
+              {/* STEP 3 */}
+              {step === 3 && (
+                <>
+                  <h2
+                    style={{
+                      fontSize: 18,
+                      fontWeight: "bold",
+                      color: SU_BLUE,
+                      marginBottom: 4,
+                    }}
+                  >
+                    Your Profile Card is ready, {form.name}!
+                  </h2>
+                  <p
+                    style={{ fontSize: 13, color: "#6b7280", marginBottom: 20 }}
+                  >
+                    Share your profile summary with classmates. Use the draft
+                    agreement as a starting point when you've found your group.
+                  </p>
+
+                  <div
+                    style={{
+                      background: SU_ORANGE_LIGHT,
+                      border: `1px solid ${SU_ORANGE_BORDER}`,
+                      borderRadius: 12,
+                      padding: 16,
+                      marginBottom: 16,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: 8,
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontWeight: "bold",
+                          color: SU_ORANGE,
+                          fontSize: 12,
+                          textTransform: "uppercase",
+                          letterSpacing: "0.05em",
+                        }}
+                      >
+                        📋 Study Partner Profile
+                      </span>
+                      <button
+                        onClick={() => copyText(fullProfileText, "summary")}
+                        style={{
+                          fontSize: 12,
+                          color: SU_BLUE,
+                          background: "none",
+                          border: "none",
+                          cursor: "pointer",
+                          fontWeight: 600,
+                        }}
+                      >
+                        {copied === "summary" ? "Copied!" : "Copy"}
+                      </button>
+                    </div>
+                    <p
+                      style={{
+                        fontSize: 14,
+                        color: "#374151",
+                        lineHeight: 1.6,
+                      }}
+                    >
+                      {summary}
+                    </p>
+                    <div
+                      style={{
+                        marginTop: 12,
+                        paddingTop: 12,
+                        borderTop: `1px solid ${SU_ORANGE_BORDER}`,
+                        display: "grid",
+                        gridTemplateColumns: "1fr 1fr",
+                        gap: 6,
+                        fontSize: 12,
+                        color: "#4b5563",
+                      }}
+                    >
+                      <div>
+                        <strong>Available:</strong>{" "}
+                        {availDays.join(", ") || "—"}
+                      </div>
+                      <div>
+                        <strong>Format:</strong> {form.format.join(", ") || "—"}
+                      </div>
+                      <div>
+                        <strong>Group size:</strong> {form.groupSize || "—"}
+                      </div>
+                      <div>
+                        <strong>Frequency:</strong> {form.meetingFreq || "—"}
+                      </div>
+                      <div>
+                        <strong>Strengths:</strong>{" "}
+                        {form.strengths.slice(0, 2).join(", ") || "—"}
+                      </div>
+                      <div>
+                        <strong>Focus areas:</strong>{" "}
+                        {form.weaknesses.slice(0, 2).join(", ") || "—"}
+                      </div>
+                      {form.email && (
+                        <div style={{ gridColumn: "span 2" }}>
+                          <strong>Contact:</strong> {form.email}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      background: SU_BLUE_LIGHT,
+                      border: `1px solid ${SU_BLUE_BORDER}`,
+                      borderRadius: 12,
+                      padding: 16,
+                      marginBottom: 16,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: 4,
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontWeight: "bold",
+                          color: SU_BLUE,
+                          fontSize: 12,
+                          textTransform: "uppercase",
+                          letterSpacing: "0.05em",
+                        }}
+                      >
+                        📝 Draft Group Agreement
+                      </span>
+                      <div style={{ display: "flex", gap: 12 }}>
+                        <button
+                          onClick={() => copyText(agreement, "agreement")}
+                          style={{
+                            fontSize: 12,
+                            color: SU_ORANGE,
+                            background: "none",
+                            border: "none",
+                            cursor: "pointer",
+                            fontWeight: 600,
+                          }}
+                        >
+                          {copied === "agreement" ? "Copied!" : "Copy"}
+                        </button>
+                        <button
+                          onClick={() => window.print()}
+                          style={{
+                            fontSize: 12,
+                            color: SU_ORANGE,
+                            background: "none",
+                            border: "none",
+                            cursor: "pointer",
+                            fontWeight: 600,
+                          }}
+                        >
+                          Print
+                        </button>
+                      </div>
+                    </div>
+                    <p
+                      style={{
+                        fontSize: 12,
+                        color: "#6b7280",
+                        fontStyle: "italic",
+                        marginBottom: 12,
+                      }}
+                    >
+                      Customize this together once your group is formed.
+                    </p>
+                    <pre
+                      style={{
+                        fontSize: 13,
+                        color: "#374151",
+                        lineHeight: 1.7,
+                        whiteSpace: "pre-wrap",
+                        fontFamily: "inherit",
+                      }}
+                    >
+                      {agreement}
+                    </pre>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      setForm(INITIAL);
+                      setStep(0);
+                    }}
+                    style={{
+                      width: "100%",
+                      textAlign: "center",
+                      fontSize: 14,
+                      color: SU_ORANGE,
+                      background: "none",
+                      border: "none",
+                      cursor: "pointer",
+                      marginTop: 4,
+                    }}
+                  >
+                    ← Start over with a new profile
+                  </button>
+                </>
+              )}
+
+              {/* Navigation */}
+              {step < 3 && (
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    marginTop: 24,
+                  }}
+                  className="no-print"
+                >
+                  {step > 0 ? (
+                    <button
+                      onClick={() => setStep((s) => s - 1)}
+                      style={{
+                        padding: "8px 16px",
+                        fontSize: 14,
+                        color: "#6b7280",
+                        background: "none",
+                        border: "none",
+                        cursor: "pointer",
+                      }}
+                    >
+                      ← Back
+                    </button>
+                  ) : (
+                    <div />
+                  )}
+                  <button
+                    disabled={!canProceed}
+                    onClick={() =>
+                      step < 2 ? setStep((s) => s + 1) : setStep(3)
+                    }
+                    style={{
+                      padding: "9px 22px",
+                      borderRadius: 8,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      color: "white",
+                      border: "none",
+                      cursor: canProceed ? "pointer" : "not-allowed",
+                      background: canProceed ? SU_ORANGE : "#d1d5db",
+                    }}
+                  >
+                    {step < 2 ? "Next →" : "Generate My Profile Card ✨"}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <p
+              style={{
+                textAlign: "center",
+                fontSize: 11,
+                color: "#9ca3af",
+                marginTop: 16,
+              }}
+            >
+              Syracuse University College of Law
+            </p>
+          </div>
+        );
+      }
+
+      ReactDOM.render(<App />, document.getElementById("root"));
+    </script>
+  </body>
 </html>
