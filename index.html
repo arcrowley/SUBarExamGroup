@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orange Pass Jumpstart Bar Exam Study Group Builder</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f4;
+        }
+        h1 {
+            color: #333;
+        }
+        .group-form {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    <script crossorigin src="https://unpkg.com/react@17/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@17/umd/react-dom.production.min.js"></script>
+    <script>
+        const { useState } = React;
+
+        function App() {
+            const [groupName, setGroupName] = useState("");
+            const [members, setMembers] = useState([]);
+
+            const handleAddMember = () => {
+                const newMember = prompt("Enter member name:");
+                if (newMember) {
+                    setMembers([...members, newMember]);
+                }
+            };
+
+            return (
+                <div className="group-form">
+                    <h1>{groupName || "Study Group"}</h1>
+                    <input
+                        type="text"
+                        placeholder="Enter group name"
+                        value={groupName}
+                        onChange={e => setGroupName(e.target.value)}
+                    />
+                    <button onClick={handleAddMember}>Add Member</button>
+                    <ul>
+                        {members.map((member, index) => (
+                            <li key={index}>{member}</li>
+                        ))}
+                    </ul>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
